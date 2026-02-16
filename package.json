@@ -1,0 +1,22 @@
+{
+  "name": "@supportly/sdk",
+  "version": "0.1.0",
+  "description": "Supportly JavaScript SDK — error tracking and issue reporting for web applications",
+  "main": "dist/supportly.cjs.js",
+  "module": "dist/supportly.esm.js",
+  "types": "dist/index.d.ts",
+  "files": ["dist"],
+  "scripts": {
+    "build": "rollup -c",
+    "dev": "rollup -c -w",
+    "test": "vitest"
+  },
+  "keywords": ["error-tracking", "bug-reporting", "monitoring", "support"],
+  "license": "MIT",
+  "devDependencies": {
+    "rollup": "^4.0.0",
+    "rollup-plugin-typescript2": "^0.36.0",
+    "typescript": "^5.5.0",
+    "vitest": "^2.0.0"
+  }
+}
