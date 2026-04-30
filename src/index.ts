@@ -672,22 +672,53 @@ class SupportlySDK {
       if (!finalEnvelope) return;
     }
 
-    try {
-      const response = await fetch(this.ingestUrl, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-API-Key': this.apiKey,
-        },
-        body: JSON.stringify(finalEnvelope),
-        keepalive: true,
-      });
+    const body = JSON.stringify(finalEnvelope);
 
-      if (!response.ok) {
-        console.warn(`[Supportly] Failed to send event: ${response.status}`);
+    // 3-attempt exponential backoff. Network failures or 5xx responses
+    // are retried; 4xx (client error / unauthorized / bad payload) is
+    // surfaced once and dropped (retrying won't help).
+    const maxAttempts = 3;
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      try {
+        const response = await fetch(this.ingestUrl, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-API-Key': this.apiKey,
+          },
+          body,
+          keepalive: true,
+        });
+        if (response.ok) return;
+        if (response.status < 500) {
+          console.warn(`[Supportly] Dropping event: HTTP ${response.status}`);
+          return;
+        }
+      } catch {
+        // network failure — fall through to retry / beacon fallback
       }
-    } catch {
-      // Silently fail — SDK should never break the host app
+
+      if (attempt === maxAttempts) {
+        // Last-ditch attempt: keepalive fetch. ``sendBeacon`` is not
+        // used because it can't set custom headers, and routing the
+        // API key through a query param would leak it into access logs.
+        // Modern browsers honour ``keepalive: true`` for ~64 KB during
+        // unload — that's plenty for an event envelope.
+        try {
+          await fetch(this.ingestUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-API-Key': this.apiKey },
+            body,
+            keepalive: true,
+          });
+        } catch {
+          /* swallow — SDK never breaks the host app */
+        }
+        return;
+      }
+
+      // Backoff: 200ms, 600ms, then last attempt fires immediately
+      await new Promise((resolve) => setTimeout(resolve, 200 * Math.pow(3, attempt - 1)));
     }
   }
 
