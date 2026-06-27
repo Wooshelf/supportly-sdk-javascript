@@ -6,17 +6,20 @@ export default {
     {
       file: 'dist/supportly.cjs.js',
       format: 'cjs',
+      exports: 'named',
       sourcemap: true,
     },
     {
       file: 'dist/supportly.esm.js',
       format: 'es',
+      exports: 'named',
       sourcemap: true,
     },
     {
       file: 'dist/supportly.umd.js',
       format: 'umd',
       name: 'Supportly',
+      exports: 'named',
       sourcemap: true,
     },
   ],
